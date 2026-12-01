@@ -13,6 +13,7 @@ const BRAZIL_NATIONAL_HOLIDAYS = {
   '11-02': 'Finados',
   '11-15': 'Proclamação da República',
   '11-20': 'Dia Nacional de Zumbi e da Consciência Negra',
+  '11-30': 'Dia do Evangélico',
   '12-25': 'Natal',
 };
 const pad = (value) => String(value).padStart(2, '0');
