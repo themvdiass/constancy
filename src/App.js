@@ -453,16 +453,16 @@ function App() {
           </div>
         </section>
 
-        {isSettingsOpen && <div className="settings-backdrop" onClick={() => setIsSettingsOpen(false)}>
-          <section className="settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={(event) => event.stopPropagation()}>
-            <div className="settings-heading"><div><p className="section-kicker">PREFERÊNCIAS</p><h2 id="settings-title">Configurações</h2></div></div>
-            <p className="settings-description">Quantos dias úteis você precisa treinar por semana para manter a ofensiva?</p>
+        {isSettingsOpen && <div className="day-sheet-layer freeze-sheet-layer" onClick={() => setIsSettingsOpen(false)}>
+          <section className="day-sheet settings-sheet" role="dialog" aria-modal="true" aria-labelledby="settings-title" aria-describedby="settings-description" onClick={(event) => event.stopPropagation()}>
+            <h3 id="settings-title">Configurações</h3>
+            <p id="settings-description" className="day-sheet-description">Quantos dias úteis você precisa treinar por semana para manter a ofensiva?</p>
             {isWeeklyTargetLocked && <p className="settings-lock-message">Meta bloqueada até {parseDate(weeklyTargetLockedUntil).toLocaleDateString('pt-BR')}. Depois dessa data, você poderá alterá-la novamente.</p>}
             <div className="weekly-target-options" role="group" aria-label="Meta de dias úteis por semana">
               {[1, 2, 3, 4, 5].map((target) => <button key={target} type="button" className={`weekly-target-option ${draftWeeklyTarget === target ? 'is-selected' : ''}`} onClick={() => setDraftWeeklyTarget(target)} disabled={isWeeklyTargetLocked} aria-pressed={draftWeeklyTarget === target}><strong>{target}</strong><span>{target === 1 ? 'dia' : 'dias'}</span></button>)}
             </div>
             <div className="settings-week-status"><span>Nesta semana</span><strong>{thisWeek.attendedWorkdays} de {thisWeek.required} dias necessários</strong></div>
-            <div className="settings-actions"><button type="button" className="settings-cancel-button" onClick={() => setIsSettingsOpen(false)}>Cancelar</button><button type="button" className="settings-save-button" onClick={saveWeeklyTarget} disabled={isWeeklyTargetLocked || (draftWeeklyTarget === data.weeklyTarget && hasSavedWeeklyTarget)}>Salvar</button></div>
+            <div className="day-sheet-actions"><button type="button" className="day-sheet-primary" onClick={saveWeeklyTarget} disabled={isWeeklyTargetLocked || (draftWeeklyTarget === data.weeklyTarget && hasSavedWeeklyTarget)}>Salvar</button><button type="button" className="day-sheet-secondary" onClick={() => setIsSettingsOpen(false)}>Cancelar</button></div>
           </section>
         </div>}
 

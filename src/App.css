@@ -252,7 +252,9 @@
 .freeze-sheet .freeze-field { text-align: left; }
 .freeze-sheet .freeze-range { margin: 10px 2px 0; text-align: left; }
 .freeze-sheet .freeze-list { margin-bottom: 4px; text-align: left; }
-.freeze-sheet .day-sheet-actions { margin-top: 16px; }
+.freeze-sheet .day-sheet-actions, .settings-sheet .day-sheet-actions { margin-top: 16px; }
+.settings-sheet .settings-lock-message { margin: 0 0 14px; }
+.settings-sheet .settings-week-status { text-align: left; }
 .day-sheet-caption { display: flex; align-items: center; justify-content: space-between; margin: 0 2px 10px; }
 .day-sheet-caption > span { color: #e1e4dc; font-size: 14px; font-weight: 600; }
 .day-sheet-caption > span::first-letter { text-transform: uppercase; }
