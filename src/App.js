@@ -172,12 +172,7 @@ function App() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [draftWeeklyTarget, setDraftWeeklyTarget] = useState(data.weeklyTarget);
   const [clockNow, setClockNow] = useState(Date.now);
-  const [isFreezeOpen, setIsFreezeOpen] = useState(false);
-  const [freezeDraft, setFreezeDraft] = useState('');
-  const [editingFreeze, setEditingFreeze] = useState(null);
-  const [isDayPickerOpen, setIsDayPickerOpen] = useState(false);
-  const [pickerMonth, setPickerMonth] = useState(() => new Date());
-  const [pickerDraft, setPickerDraft] = useState('');
+  const [isFreezeMode, setIsFreezeMode] = useState(false);
   const today = todayKey();
 
   useEffect(() => {
@@ -270,7 +265,6 @@ function App() {
   const isWeeklyTargetLocked = Boolean(weeklyTargetLockedUntil && today < weeklyTargetLockedUntil);
   const todayFreeze = freezeFor(today, data);
   const upcomingFreeze = data.streakFreezes.find((start) => freezeEndKey(start) >= today) || null;
-  const freezeError = validateFreezeStart(freezeDraft, editingFreeze, data, today);
   const canUseShield = !todayFreeze && shieldsAvailable > 0 && streak > 0 && isWorkoutDay(today) && !attended(today) && !shieldUsed(today) && !usedShieldThisWeek && thisWeek.attendedWorkdays < thisWeek.required;
   const shieldUnavailableReason = todayFreeze ? 'Hoje já está protegido por um bloqueio' : usedShieldThisWeek ? 'Raio já usado nesta semana' : thisWeek.attendedWorkdays >= thisWeek.required ? 'Meta semanal cumprida' : shieldsAvailable === 0 ? 'Sem raios disponíveis' : !isWorkoutDay(today) ? 'Raios podem ser usados em dias úteis' : 'Disponível durante uma ofensiva ativa';
   const streakMilestoneBase = Math.floor(streak / 15) * 15;
@@ -330,48 +324,21 @@ function App() {
     setData((current) => ({ ...current, shieldUses: [...current.shieldUses, today] }));
   }
 
-  function openFreeze() {
-    setEditingFreeze(upcomingFreeze);
-    setFreezeDraft(upcomingFreeze || today);
-    setIsFreezeOpen(true);
+  function toggleFreezeMode() {
+    setIsFreezeMode((active) => !active);
+    setIsCalendarEditing(false);
   }
 
-  function startFreezeEdit(start) {
-    setEditingFreeze(start);
-    setFreezeDraft(start);
-  }
-
-  function startNewFreeze() {
-    setEditingFreeze(null);
-    setFreezeDraft(today);
-  }
-
-  function openDayPicker() {
-    const initial = freezeDraft || today;
-    const date = parseDate(initial);
-    setPickerDraft(freezeDraft);
-    setPickerMonth(new Date(date.getFullYear(), date.getMonth(), 1));
-    setIsDayPickerOpen(true);
-  }
-
-  function confirmDayPicker() {
-    if (!pickerDraft || validateFreezeStart(pickerDraft, editingFreeze, data, today)) return;
-    setFreezeDraft(pickerDraft);
-    setIsDayPickerOpen(false);
-  }
-
-  function saveFreeze() {
-    if (freezeError) return;
-    setData((current) => ({
-      ...current,
-      streakFreezes: [...current.streakFreezes.filter((start) => start !== editingFreeze), freezeDraft].sort(),
-    }));
-    setEditingFreeze(freezeDraft);
-  }
-
-  function removeFreeze(start) {
-    setData((current) => ({ ...current, streakFreezes: current.streakFreezes.filter((item) => item !== start) }));
-    if (editingFreeze === start) startNewFreeze();
+  // In freeze mode a click on a frozen day removes that freeze; a click on any
+  // other allowed workday starts a new 7-day freeze there.
+  function editFreezeDay(key) {
+    const existing = freezeFor(key, data);
+    if (existing) {
+      setData((current) => ({ ...current, streakFreezes: current.streakFreezes.filter((start) => start !== existing) }));
+      return;
+    }
+    if (validateFreezeStart(key, null, data, today)) return;
+    setData((current) => ({ ...current, streakFreezes: [...current.streakFreezes, key].sort() }));
   }
 
   function toggleStopwatch() {
@@ -466,49 +433,6 @@ function App() {
           </section>
         </div>}
 
-        {isFreezeOpen && <div className="day-sheet-layer freeze-sheet-layer" onClick={() => setIsFreezeOpen(false)}>
-          <section className="day-sheet freeze-sheet" role="dialog" aria-modal="true" aria-labelledby="freeze-title" aria-describedby="freeze-description" onClick={(event) => event.stopPropagation()}>
-            <h3 id="freeze-title">Bloqueio de ofensiva</h3>
-            <p id="freeze-description" className="day-sheet-description">Protege a ofensiva por {FREEZE_LENGTH_DAYS} dias completos a partir da data escolhida. Começa em um dia útil (fins de semana e feriados não contam), vale um por vez e no máximo um a cada {FREEZE_COOLDOWN_MONTHS} meses. Treinos feitos nesses dias continuam aumentando a ofensiva.</p>
-            <div className="freeze-field"><span id="freeze-start-label">{editingFreeze ? 'Alterar início do bloqueio' : 'Início do novo bloqueio'}</span><button type="button" className="freeze-start-trigger" onClick={openDayPicker} aria-labelledby="freeze-start-label" aria-haspopup="dialog"><Icon icon="mdi:calendar-month-outline" aria-hidden="true" /><span>{freezeDraft ? parseDate(freezeDraft).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : 'Escolher dia'}</span><Icon icon="mdi:chevron-right" aria-hidden="true" /></button></div>
-            {freezeDraft && <p className={`freeze-range ${freezeError ? 'is-error' : ''}`}>{freezeError || `Protege de ${formatKey(freezeDraft)} até ${formatKey(freezeEndKey(freezeDraft))}.`}</p>}
-            {data.streakFreezes.length > 0 && <ul className="freeze-list" aria-label="Bloqueios registrados">{[...data.streakFreezes].reverse().map((start) => <li key={start} className={start === editingFreeze ? 'is-editing' : ''}><span>{formatKey(start)} – {formatKey(freezeEndKey(start))}{freezeFor(today, { streakFreezes: [start] }) ? ' · ativo' : start > today ? ' · agendado' : ''}</span><span className="freeze-list-actions"><button type="button" onClick={() => startFreezeEdit(start)} aria-label={`Alterar bloqueio de ${formatKey(start)}`} title="Alterar data"><Icon icon="mdi:pencil-outline" aria-hidden="true" /></button><button type="button" onClick={() => removeFreeze(start)} aria-label={`Remover bloqueio de ${formatKey(start)}`} title="Remover"><Icon icon="mdi:trash-can-outline" aria-hidden="true" /></button></span></li>)}</ul>}
-            <div className="day-sheet-actions"><button type="button" className="day-sheet-primary" onClick={saveFreeze} disabled={Boolean(freezeError) || freezeDraft === editingFreeze}>{editingFreeze ? 'Salvar data' : 'Adicionar'}</button>{editingFreeze && <button type="button" className="day-sheet-secondary" onClick={startNewFreeze}>Novo bloqueio</button>}<button type="button" className="day-sheet-secondary" onClick={() => setIsFreezeOpen(false)}>Fechar</button></div>
-          </section>
-        </div>}
-
-        {isDayPickerOpen && (() => {
-          const pickerYear = pickerMonth.getFullYear();
-          const pickerMonthIndex = pickerMonth.getMonth();
-          const pickerMonthKey = `${pickerYear}-${pad(pickerMonthIndex + 1)}`;
-          const pickerDays = new Date(pickerYear, pickerMonthIndex + 1, 0).getDate();
-          const pickerOffset = new Date(pickerYear, pickerMonthIndex, 1).getDay();
-          const pickerTitle = pickerMonth.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).replace(' de ', ' ');
-          const pickerError = pickerDraft ? validateFreezeStart(pickerDraft, editingFreeze, data, today) : null;
-          const pickerEnd = pickerDraft ? freezeEndKey(pickerDraft) : null;
-          return <div className="day-sheet-layer" onClick={() => setIsDayPickerOpen(false)}>
-            <section className="day-sheet" role="dialog" aria-modal="true" aria-labelledby="day-sheet-title" aria-describedby="day-sheet-description" onClick={(event) => event.stopPropagation()}>
-              <h3 id="day-sheet-title">Escolher início</h3>
-              <p id="day-sheet-description" className="day-sheet-description">O bloqueio protege 7 dias a partir do dia escolhido. Fins de semana e feriados não podem ser o início.</p>
-              <div className="day-sheet-caption"><span>{pickerTitle}</span><div className="day-sheet-nav"><button type="button" onClick={() => setPickerMonth(new Date(pickerYear, pickerMonthIndex - 1, 1))} aria-label="Mês anterior"><Icon icon="mdi:chevron-left" aria-hidden="true" /></button><button type="button" onClick={() => setPickerMonth(new Date(pickerYear, pickerMonthIndex + 1, 1))} aria-label="Próximo mês"><Icon icon="mdi:chevron-right" aria-hidden="true" /></button></div></div>
-              <div className="day-sheet-grid day-sheet-weekdays" aria-hidden="true">{WEEKDAYS.map((day, index) => <span key={`${day}-${index}`}>{day}</span>)}</div>
-              <div className="day-sheet-grid">{Array.from({ length: pickerOffset }, (_, index) => <span key={`blank-${index}`} />)}{Array.from({ length: pickerDays }, (_, index) => {
-                const key = `${pickerMonthKey}-${pad(index + 1)}`;
-                const weekday = parseDate(key).getDay();
-                const holiday = nationalHolidayFor(key);
-                const blocked = weekday === 0 || weekday === 6 || Boolean(holiday);
-                const isSelected = key === pickerDraft;
-                const inRange = Boolean(pickerDraft && key > pickerDraft && key <= pickerEnd);
-                const otherFreeze = (data.streakFreezes || []).filter((start) => start !== editingFreeze).some((start) => key >= start && key <= freezeEndKey(start));
-                const classes = ['day-sheet-day', isSelected && 'is-selected', inRange && 'is-in-range', otherFreeze && 'is-other-freeze', key === today && 'is-today'].filter(Boolean).join(' ');
-                return <button key={key} type="button" className={classes} disabled={blocked} onClick={() => setPickerDraft(key)} aria-pressed={isSelected} title={holiday ? holiday.name : blocked ? 'Fim de semana' : otherFreeze ? 'Já protegido por outro bloqueio' : undefined}>{index + 1}</button>;
-              })}</div>
-              <p className={`day-sheet-status ${pickerError ? 'is-error' : ''}`}>{!pickerDraft ? 'Toque em um dia útil.' : pickerError || `De ${formatKey(pickerDraft)} até ${formatKey(pickerEnd)}.`}</p>
-              <div className="day-sheet-actions"><button type="button" className="day-sheet-primary" onClick={confirmDayPicker} disabled={!pickerDraft || Boolean(pickerError)}>Usar este dia</button><button type="button" className="day-sheet-secondary" onClick={() => setIsDayPickerOpen(false)}>Cancelar</button></div>
-            </section>
-          </div>;
-        })()}
-
         <section className="streak-focus" aria-label={`Ofensiva atual: ${streak} ${streak === 1 ? 'dia' : 'dias'}`}>
           <div className={`streak-number ${streak === 0 ? 'is-empty' : 'is-active'}`} data-value={streak} aria-hidden="true">{streak}</div>
           <div className="streak-progress" aria-label={`Progresso da ofensiva até ${streakMilestones[2]} dias`}>
@@ -522,7 +446,7 @@ function App() {
 
         <section className="content-grid">
           <div className="panel calendar-panel">
-            <div className="panel-heading"><div><p className="section-kicker">SEU HISTÓRICO</p><h2>Calendário</h2><p className="calendar-hint">{isCalendarEditing ? 'Clique nos dias passados para editar.' : 'Ative “Editar calendário” para alterar dias passados.'}</p></div><div className="month-controls"><button onClick={() => shiftMonth(-1)} aria-label="Mês anterior">‹</button><span>{monthLabel}</span><button onClick={() => shiftMonth(1)} aria-label="Próximo mês">›</button></div></div>
+            <div className="panel-heading"><div><p className="section-kicker">SEU HISTÓRICO</p><h2>Calendário</h2><p className={`calendar-hint ${isFreezeMode ? 'is-freeze-hint' : ''}`}>{isFreezeMode ? (upcomingFreeze ? `Bloqueio de ${formatKey(upcomingFreeze)} a ${formatKey(freezeEndKey(upcomingFreeze))}. Toque nele para retirar.` : `Toque em um dia útil para bloquear ${FREEZE_LENGTH_DAYS} dias a partir dele.`) : isCalendarEditing ? 'Clique nos dias passados para editar.' : 'Ative “Editar calendário” para alterar dias passados.'}</p></div><div className="month-controls"><button onClick={() => shiftMonth(-1)} aria-label="Mês anterior">‹</button><span>{monthLabel}</span><button onClick={() => shiftMonth(1)} aria-label="Próximo mês">›</button></div></div>
             <div className="calendar-grid calendar-weekdays">{WEEKDAYS.map((day, index) => <span key={`${day}-${index}`}>{day}</span>)}</div>
             <div className="calendar-grid calendar-days">{Array.from({ length: firstWeekday }, (_, index) => <span className="calendar-empty" key={`empty-${index}`} />)}{Array.from({ length: monthDays }, (_, index) => {
               const day = index + 1;
@@ -538,12 +462,13 @@ function App() {
               const isFrozen = Boolean(freezeFor(key, data));
               const isStreakException = Boolean(currentStreakStart && rest && !didAttend && key >= currentStreakStart && key <= today);
               const isCurrentStreakDay = currentStreak.dates.has(key);
-              const classes = ['calendar-day', isToday && 'is-today', isWeekend && 'is-weekend', didAttend && 'is-attended', didAttend && (isCurrentStreakDay ? 'is-current-streak' : 'is-past-streak'), didUseShield && 'is-shield-used', isFrozen && 'is-frozen', rest && 'is-rest', isStreakException && 'is-streak-exception', isFuture && 'is-future'].filter(Boolean).join(' ');
-              const canEditDay = isCalendarEditing && !isFuture && (!isToday || didUseShield || didAttend);
+              const freezeBlockReason = isFreezeMode && !isFrozen ? validateFreezeStart(key, null, data, today) : null;
+              const canEditDay = isFreezeMode ? !freezeBlockReason : isCalendarEditing && !isFuture && (!isToday || didUseShield || didAttend);
+              const classes = ['calendar-day', isToday && 'is-today', isWeekend && 'is-weekend', didAttend && 'is-attended', didAttend && (isCurrentStreakDay ? 'is-current-streak' : 'is-past-streak'), didUseShield && 'is-shield-used', isFrozen && 'is-frozen', rest && 'is-rest', isStreakException && 'is-streak-exception', isFuture && 'is-future', isFreezeMode && !canEditDay && 'is-freeze-unavailable', isFreezeMode && canEditDay && !isFrozen && 'is-freeze-available'].filter(Boolean).join(' ');
               const title = didUseShield ? 'Raio usado: clique para retirar e devolver à disponibilidade' : isToday && isCalendarEditing && didAttend ? 'Treino de hoje marcado (clique para remover)' : isToday ? 'Use “Marcar ofensiva de hoje” para registrar hoje' : isFuture ? 'Dia futuro' : !isCalendarEditing ? 'Ative “Editar calendário” para alterar este dia' : isStreakException ? `${holiday ? `${holiday.name} · ` : ''}Pausa na ofensiva atual` : holiday ? `${holiday.name} · treino opcional` : isWeekend ? 'Fim de semana · treino opcional' : didAttend ? (isCurrentStreakDay ? 'Treino da ofensiva atual (clique para remover)' : 'Treino de uma ofensiva anterior (clique para remover)') : 'Clique para marcar treino';
               const dayTimer = data.timerByDay[key] || 0;
-              const fullTitle = `${isFrozen ? 'Bloqueio de ofensiva · ' : ''}${title}${dayTimer ? ` · ${formatDuration(dayTimer)} registrados` : ''}`;
-              return <button key={key} className={classes} onClick={() => canEditDay && editCalendarDay(key)} disabled={!canEditDay} title={fullTitle} aria-label={`${day}${holiday ? `, feriado: ${holiday.name}` : ''}${isFrozen ? ', bloqueio de ofensiva' : ''}${didAttend ? ', treino marcado' : ''}${didUseShield ? ', raio usado; clique para retirar' : ''}${dayTimer ? `, ${formatDuration(dayTimer)} de treino` : ''}`}><span className={didUseShield ? 'shield-glitch-number day-number' : 'day-number'} data-value={didUseShield ? day : undefined}>{day}</span>{dayTimer > 0 && <small className="calendar-day-time">{formatCompactDuration(dayTimer)}</small>}</button>;
+              const fullTitle = isFreezeMode ? (isFrozen ? 'Toque para retirar o bloqueio' : freezeBlockReason || `Bloquear de ${formatKey(key)} até ${formatKey(freezeEndKey(key))}`) : `${isFrozen ? 'Bloqueio de ofensiva · ' : ''}${title}${dayTimer ? ` · ${formatDuration(dayTimer)} registrados` : ''}`;
+              return <button key={key} className={classes} onClick={() => canEditDay && (isFreezeMode ? editFreezeDay(key) : editCalendarDay(key))} disabled={!canEditDay} title={fullTitle} aria-label={`${day}${holiday ? `, feriado: ${holiday.name}` : ''}${isFrozen ? ', bloqueio de ofensiva' : ''}${didAttend ? ', treino marcado' : ''}${didUseShield ? ', raio usado; clique para retirar' : ''}${dayTimer ? `, ${formatDuration(dayTimer)} de treino` : ''}`}><span className={didUseShield ? 'shield-glitch-number day-number' : 'day-number'} data-value={didUseShield ? day : undefined}>{day}</span>{dayTimer > 0 && <small className="calendar-day-time">{formatCompactDuration(dayTimer)}</small>}</button>;
             })}</div>
             <section className="stopwatch" aria-label="Cronômetro de treino">
               <div className="stopwatch-info"><p className="section-kicker">CRONÔMETRO</p><strong className="stopwatch-time">{formatDuration(todayTimer)}</strong><small>{data.activeTimer ? 'Contando para hoje' : unsavedTimer > 0 ? 'Tempo pronto para salvar' : 'Tempo salvo hoje'}</small></div>
@@ -552,7 +477,7 @@ function App() {
           </div>
 
           <aside className="right-column">
-            <div className="action-buttons" aria-label="Ações da ofensiva"><button className={`action-button is-checkin ${attended(today) ? 'is-complete' : ''}`} type="button" onClick={() => toggleWorkout(today)} disabled={attended(today) || shieldUsed(today)} title={attended(today) ? 'Ofensiva marcada hoje' : shieldUsed(today) ? 'Um raio já protege hoje' : 'Marcar ofensiva de hoje'} aria-label={attended(today) ? 'Ofensiva marcada hoje' : 'Marcar ofensiva de hoje'}><Icon icon={attended(today) ? 'mdi:check' : 'mdi:check-circle-outline'} aria-hidden="true"/></button><button className="action-button" type="button" onClick={useShield} disabled={!canUseShield} title={canUseShield ? 'Usar raio hoje' : shieldUnavailableReason} aria-label="Usar raio hoje"><Icon icon="mdi:lightning-bolt" aria-hidden="true"/></button><button className={`action-button ${todayFreeze ? 'is-frozen' : ''}`} type="button" onClick={openFreeze} title={todayFreeze ? `Bloqueio ativo até ${formatKey(freezeEndKey(todayFreeze))}` : upcomingFreeze ? `Bloqueio agendado para ${formatKey(upcomingFreeze)}` : 'Bloqueio de ofensiva'} aria-label="Bloqueio de ofensiva"><Icon icon="mdi:snowflake" aria-hidden="true"/></button><button className={`action-button ${isCalendarEditing ? 'is-editing' : ''}`} type="button" onClick={() => setIsCalendarEditing((editing) => !editing)} aria-pressed={isCalendarEditing} title={isCalendarEditing ? 'Concluir edição do calendário' : 'Editar calendário'} aria-label={isCalendarEditing ? 'Concluir edição do calendário' : 'Editar calendário'}><Icon icon={isCalendarEditing ? 'mdi:calendar-edit' : 'mdi:pencil-outline'} aria-hidden="true"/></button></div>
+            <div className="action-buttons" aria-label="Ações da ofensiva"><button className={`action-button is-checkin ${attended(today) ? 'is-complete' : ''}`} type="button" onClick={() => toggleWorkout(today)} disabled={attended(today) || shieldUsed(today)} title={attended(today) ? 'Ofensiva marcada hoje' : shieldUsed(today) ? 'Um raio já protege hoje' : 'Marcar ofensiva de hoje'} aria-label={attended(today) ? 'Ofensiva marcada hoje' : 'Marcar ofensiva de hoje'}><Icon icon={attended(today) ? 'mdi:check' : 'mdi:check-circle-outline'} aria-hidden="true"/></button><button className="action-button" type="button" onClick={useShield} disabled={!canUseShield} title={canUseShield ? 'Usar raio hoje' : shieldUnavailableReason} aria-label="Usar raio hoje"><Icon icon="mdi:lightning-bolt" aria-hidden="true"/></button><button className={`action-button ${isFreezeMode ? 'is-freeze-mode' : todayFreeze ? 'is-frozen' : ''}`} type="button" onClick={toggleFreezeMode} aria-pressed={isFreezeMode} title={isFreezeMode ? 'Concluir bloqueio de ofensiva' : todayFreeze ? `Bloqueio ativo até ${formatKey(freezeEndKey(todayFreeze))}` : upcomingFreeze ? `Bloqueio agendado para ${formatKey(upcomingFreeze)}` : 'Bloqueio de ofensiva'} aria-label="Bloqueio de ofensiva"><Icon icon="mdi:snowflake" aria-hidden="true"/></button><button className={`action-button ${isCalendarEditing ? 'is-editing' : ''}`} type="button" onClick={() => { setIsCalendarEditing((editing) => !editing); setIsFreezeMode(false); }} aria-pressed={isCalendarEditing} title={isCalendarEditing ? 'Concluir edição do calendário' : 'Editar calendário'} aria-label={isCalendarEditing ? 'Concluir edição do calendário' : 'Editar calendário'}><Icon icon={isCalendarEditing ? 'mdi:calendar-edit' : 'mdi:pencil-outline'} aria-hidden="true"/></button></div>
           </aside>
         </section>
       </div>
