@@ -253,3 +253,5 @@
 .action-button.is-freeze-mode { border-color: #9fd6e6; background: #9fd6e6; color: #0b1416; }
 .calendar-hint.is-freeze-hint { color: #9fd6e6; }
 .calendar-day.is-freeze-unavailable { opacity: .28; }
+.action-button.is-shield-mode { border-color: #d2f56b; background: #d2f56b; color: #171b11; }
+.calendar-hint.is-shield-hint { color: #d2f56b; }

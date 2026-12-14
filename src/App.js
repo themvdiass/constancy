@@ -177,6 +177,7 @@ function App() {
   const [draftWeeklyTarget, setDraftWeeklyTarget] = useState(data.weeklyTarget);
   const [clockNow, setClockNow] = useState(Date.now);
   const [isFreezeMode, setIsFreezeMode] = useState(false);
+  const [isShieldMode, setIsShieldMode] = useState(false);
   const today = todayKey();
 
   useEffect(() => {
@@ -261,7 +262,6 @@ function App() {
   }, [data, today]);
   const shieldsEarned = Math.floor(bestStreak / 15);
   const shieldsAvailable = Math.max(0, shieldsEarned - data.shieldUses.length);
-  const usedShieldThisWeek = data.shieldUses.some((key) => weekKey(key) === weekKey(today));
   const thisWeek = getWeekDetails(weekKey(today), data);
   const currentTargetSetting = data.weeklyTargetHistory[data.weeklyTargetHistory.length - 1];
   const hasSavedWeeklyTarget = Boolean(currentTargetSetting?.savedAt);
@@ -269,8 +269,16 @@ function App() {
   const isWeeklyTargetLocked = Boolean(weeklyTargetLockedUntil && today < weeklyTargetLockedUntil);
   const todayFreeze = freezeFor(today, data);
   const upcomingFreeze = data.streakFreezes.find((start) => freezeEndKey(start) >= today) || null;
-  const canUseShield = !todayFreeze && shieldsAvailable > 0 && streak > 0 && isWorkoutDay(today) && !attended(today) && !shieldUsed(today) && !usedShieldThisWeek && thisWeek.attendedWorkdays < thisWeek.required;
-  const shieldUnavailableReason = todayFreeze ? 'Hoje já está protegido por um bloqueio' : usedShieldThisWeek ? 'Raio já usado nesta semana' : thisWeek.attendedWorkdays >= thisWeek.required ? 'Meta semanal cumprida' : shieldsAvailable === 0 ? 'Sem raios disponíveis' : !isWorkoutDay(today) ? 'Raios podem ser usados em dias úteis' : 'Disponível durante uma ofensiva ativa';
+  // Returns why a shield cannot be placed on `key`, or null when it can.
+  const shieldBlockReason = (key) => {
+    if (key > today) return 'Raios só podem ser usados até hoje';
+    if (!isWorkoutDay(key)) return 'Raios só podem ser usados em dias úteis';
+    if (attended(key)) return 'Dia já treinado';
+    if (freezeFor(key, data)) return 'Dia protegido por bloqueio';
+    if (data.shieldUses.some((item) => weekKey(item) === weekKey(key))) return 'Raio já usado nesta semana';
+    if (shieldsAvailable === 0) return 'Sem raios disponíveis';
+    return null;
+  };
   const streakMilestoneBase = Math.floor(streak / 15) * 15;
   const streakMilestones = [5, 10, 15].map((step) => streakMilestoneBase + step);
   const streakProgress = ((streak - streakMilestoneBase) / 15) * 100;
@@ -323,14 +331,21 @@ function App() {
     toggleWorkout(key);
   }
 
-  function useShield() {
-    if (!canUseShield) return;
-    setData((current) => ({ ...current, shieldUses: [...current.shieldUses, today] }));
+  // Edit, freeze and shield modes are exclusive: turning one on turns the others off.
+  function toggleCalendarMode(mode) {
+    setIsCalendarEditing((active) => mode === 'edit' && !active);
+    setIsFreezeMode((active) => mode === 'freeze' && !active);
+    setIsShieldMode((active) => mode === 'shield' && !active);
   }
 
-  function toggleFreezeMode() {
-    setIsFreezeMode((active) => !active);
-    setIsCalendarEditing(false);
+  // In shield mode a click on a shield removes it; a click on an allowed day places one.
+  function editShieldDay(key) {
+    if (shieldUsed(key)) {
+      setData((current) => ({ ...current, shieldUses: current.shieldUses.filter((item) => item !== key) }));
+      return;
+    }
+    if (shieldBlockReason(key)) return;
+    setData((current) => ({ ...current, shieldUses: [...current.shieldUses, key].sort() }));
   }
 
   // In freeze mode a click on a frozen day removes that freeze; a click on any
@@ -450,7 +465,7 @@ function App() {
 
         <section className="content-grid">
           <div className="panel calendar-panel">
-            <div className="panel-heading"><div><p className="section-kicker">SEU HISTÓRICO</p><h2>Calendário</h2><p className={`calendar-hint ${isFreezeMode ? 'is-freeze-hint' : ''}`}>{isFreezeMode ? `Toque em um dia útil para bloquear ${FREEZE_LENGTH_DAYS} dias, ou em um bloqueio para retirar.` : isCalendarEditing ? 'Clique nos dias passados para editar.' : 'Ative “Editar calendário” para alterar dias passados.'}</p></div><div className="month-controls"><button onClick={() => shiftMonth(-1)} aria-label="Mês anterior">‹</button><span>{monthLabel}</span><button onClick={() => shiftMonth(1)} aria-label="Próximo mês">›</button></div></div>
+            <div className="panel-heading"><div><p className="section-kicker">SEU HISTÓRICO</p><h2>Calendário</h2><p className={`calendar-hint ${isFreezeMode ? 'is-freeze-hint' : ''} ${isShieldMode ? 'is-shield-hint' : ''}`}>{isFreezeMode ? `Toque em um dia útil para bloquear ${FREEZE_LENGTH_DAYS} dias, ou em um bloqueio para retirar.` : isShieldMode ? `Toque em um dia útil para usar um raio, ou em um raio para retirar. ${shieldsAvailable} ${shieldsAvailable === 1 ? 'disponível' : 'disponíveis'}.` : isCalendarEditing ? 'Clique nos dias passados para editar.' : 'Ative “Editar calendário” para alterar dias passados.'}</p></div><div className="month-controls"><button onClick={() => shiftMonth(-1)} aria-label="Mês anterior">‹</button><span>{monthLabel}</span><button onClick={() => shiftMonth(1)} aria-label="Próximo mês">›</button></div></div>
             <div className="calendar-grid calendar-weekdays">{WEEKDAYS.map((day, index) => <span key={`${day}-${index}`}>{day}</span>)}</div>
             <div className="calendar-grid calendar-days">{Array.from({ length: firstWeekday }, (_, index) => <span className="calendar-empty" key={`empty-${index}`} />)}{Array.from({ length: monthDays }, (_, index) => {
               const day = index + 1;
@@ -467,12 +482,13 @@ function App() {
               const isStreakException = Boolean(currentStreakStart && rest && !didAttend && key >= currentStreakStart && key <= today);
               const isCurrentStreakDay = currentStreak.dates.has(key);
               const freezeBlockReason = isFreezeMode && !isFrozen ? validateFreezeStart(key, null, data, today) : null;
-              const canEditDay = isFreezeMode ? !freezeBlockReason : isCalendarEditing && !isFuture && (!isToday || didUseShield || didAttend);
-              const classes = ['calendar-day', isToday && 'is-today', isWeekend && 'is-weekend', didAttend && 'is-attended', didAttend && (isCurrentStreakDay ? 'is-current-streak' : 'is-past-streak'), didUseShield && 'is-shield-used', isFrozen && 'is-frozen', rest && 'is-rest', isStreakException && 'is-streak-exception', isFuture && 'is-future', isFreezeMode && !canEditDay && 'is-freeze-unavailable', isFreezeMode && canEditDay && !isFrozen && 'is-freeze-available'].filter(Boolean).join(' ');
+              const shieldReason = isShieldMode && !didUseShield ? shieldBlockReason(key) : null;
+              const canEditDay = isFreezeMode ? !freezeBlockReason : isShieldMode ? !shieldReason : isCalendarEditing && !isFuture && (!isToday || didUseShield || didAttend);
+              const classes = ['calendar-day', isToday && 'is-today', isWeekend && 'is-weekend', didAttend && 'is-attended', didAttend && (isCurrentStreakDay ? 'is-current-streak' : 'is-past-streak'), didUseShield && 'is-shield-used', isFrozen && 'is-frozen', rest && 'is-rest', isStreakException && 'is-streak-exception', isFuture && 'is-future', (isFreezeMode || isShieldMode) && !canEditDay && 'is-freeze-unavailable'].filter(Boolean).join(' ');
               const title = didUseShield ? 'Raio usado: clique para retirar e devolver à disponibilidade' : isToday && isCalendarEditing && didAttend ? 'Treino de hoje marcado (clique para remover)' : isToday ? 'Use “Marcar ofensiva de hoje” para registrar hoje' : isFuture ? 'Dia futuro' : !isCalendarEditing ? 'Ative “Editar calendário” para alterar este dia' : isStreakException ? `${holiday ? `${holiday.name} · ` : ''}Pausa na ofensiva atual` : holiday ? `${holiday.name} · treino opcional` : isWeekend ? 'Fim de semana · treino opcional' : didAttend ? (isCurrentStreakDay ? 'Treino da ofensiva atual (clique para remover)' : 'Treino de uma ofensiva anterior (clique para remover)') : 'Clique para marcar treino';
               const dayTimer = data.timerByDay[key] || 0;
-              const fullTitle = isFreezeMode ? (isFrozen ? 'Toque para retirar o bloqueio' : freezeBlockReason || `Bloquear de ${formatKey(key)} até ${formatKey(freezeEndKey(key))}`) : `${isFrozen ? 'Bloqueio de ofensiva · ' : ''}${title}${dayTimer ? ` · ${formatDuration(dayTimer)} registrados` : ''}`;
-              return <button key={key} className={classes} onClick={() => canEditDay && (isFreezeMode ? editFreezeDay(key) : editCalendarDay(key))} disabled={!canEditDay} title={fullTitle} aria-label={`${day}${holiday ? `, feriado: ${holiday.name}` : ''}${isFrozen ? ', bloqueio de ofensiva' : ''}${didAttend ? ', treino marcado' : ''}${didUseShield ? ', raio usado; clique para retirar' : ''}${dayTimer ? `, ${formatDuration(dayTimer)} de treino` : ''}`}><span className={didUseShield ? 'shield-glitch-number day-number' : 'day-number'} data-value={didUseShield ? day : undefined}>{day}</span>{dayTimer > 0 && <small className="calendar-day-time">{formatCompactDuration(dayTimer)}</small>}</button>;
+              const fullTitle = isShieldMode ? (didUseShield ? 'Toque para retirar o raio' : shieldReason || 'Usar um raio neste dia') : isFreezeMode ? (isFrozen ? 'Toque para retirar o bloqueio' : freezeBlockReason || `Bloquear de ${formatKey(key)} até ${formatKey(freezeEndKey(key))}`) : `${isFrozen ? 'Bloqueio de ofensiva · ' : ''}${title}${dayTimer ? ` · ${formatDuration(dayTimer)} registrados` : ''}`;
+              return <button key={key} className={classes} onClick={() => canEditDay && (isFreezeMode ? editFreezeDay(key) : isShieldMode ? editShieldDay(key) : editCalendarDay(key))} disabled={!canEditDay} title={fullTitle} aria-label={`${day}${holiday ? `, feriado: ${holiday.name}` : ''}${isFrozen ? ', bloqueio de ofensiva' : ''}${didAttend ? ', treino marcado' : ''}${didUseShield ? ', raio usado; clique para retirar' : ''}${dayTimer ? `, ${formatDuration(dayTimer)} de treino` : ''}`}><span className={didUseShield ? 'shield-glitch-number day-number' : 'day-number'} data-value={didUseShield ? day : undefined}>{day}</span>{dayTimer > 0 && <small className="calendar-day-time">{formatCompactDuration(dayTimer)}</small>}</button>;
             })}</div>
             <section className="stopwatch" aria-label="Cronômetro de treino">
               <div className="stopwatch-info"><p className="section-kicker">CRONÔMETRO</p><strong className="stopwatch-time">{formatDuration(todayTimer)}</strong><small>{data.activeTimer ? 'Contando para hoje' : unsavedTimer > 0 ? 'Tempo pronto para salvar' : 'Tempo salvo hoje'}</small></div>
@@ -481,7 +497,7 @@ function App() {
           </div>
 
           <aside className="right-column">
-            <div className="action-buttons" aria-label="Ações da ofensiva"><button className={`action-button is-checkin ${attended(today) ? 'is-complete' : ''}`} type="button" onClick={() => toggleWorkout(today)} disabled={attended(today) || shieldUsed(today)} title={attended(today) ? 'Ofensiva marcada hoje' : shieldUsed(today) ? 'Um raio já protege hoje' : 'Marcar ofensiva de hoje'} aria-label={attended(today) ? 'Ofensiva marcada hoje' : 'Marcar ofensiva de hoje'}><Icon icon={attended(today) ? 'mdi:check' : 'mdi:check-circle-outline'} aria-hidden="true"/></button><button className="action-button" type="button" onClick={useShield} disabled={!canUseShield} title={canUseShield ? 'Usar raio hoje' : shieldUnavailableReason} aria-label="Usar raio hoje"><Icon icon="mdi:lightning-bolt" aria-hidden="true"/></button><button className={`action-button ${isFreezeMode ? 'is-freeze-mode' : todayFreeze ? 'is-frozen' : ''}`} type="button" onClick={toggleFreezeMode} aria-pressed={isFreezeMode} title={isFreezeMode ? 'Concluir bloqueio de ofensiva' : todayFreeze ? `Bloqueio ativo até ${formatKey(freezeEndKey(todayFreeze))}` : upcomingFreeze ? `Bloqueio agendado para ${formatKey(upcomingFreeze)}` : 'Bloqueio de ofensiva'} aria-label="Bloqueio de ofensiva"><Icon icon="mdi:snowflake" aria-hidden="true"/></button><button className={`action-button ${isCalendarEditing ? 'is-editing' : ''}`} type="button" onClick={() => { setIsCalendarEditing((editing) => !editing); setIsFreezeMode(false); }} aria-pressed={isCalendarEditing} title={isCalendarEditing ? 'Concluir edição do calendário' : 'Editar calendário'} aria-label={isCalendarEditing ? 'Concluir edição do calendário' : 'Editar calendário'}><Icon icon={isCalendarEditing ? 'mdi:calendar-edit' : 'mdi:pencil-outline'} aria-hidden="true"/></button></div>
+            <div className="action-buttons" aria-label="Ações da ofensiva"><button className={`action-button is-checkin ${attended(today) ? 'is-complete' : ''}`} type="button" onClick={() => toggleWorkout(today)} disabled={attended(today) || shieldUsed(today)} title={attended(today) ? 'Ofensiva marcada hoje' : shieldUsed(today) ? 'Um raio já protege hoje' : 'Marcar ofensiva de hoje'} aria-label={attended(today) ? 'Ofensiva marcada hoje' : 'Marcar ofensiva de hoje'}><Icon icon={attended(today) ? 'mdi:check' : 'mdi:check-circle-outline'} aria-hidden="true"/></button><button className={`action-button ${isShieldMode ? 'is-shield-mode' : ''}`} type="button" onClick={() => toggleCalendarMode('shield')} aria-pressed={isShieldMode} title={isShieldMode ? 'Concluir edição de raios' : `Raios: ${shieldsAvailable} ${shieldsAvailable === 1 ? 'disponível' : 'disponíveis'}`} aria-label="Editar raios"><Icon icon="mdi:lightning-bolt" aria-hidden="true"/></button><button className={`action-button ${isFreezeMode ? 'is-freeze-mode' : todayFreeze ? 'is-frozen' : ''}`} type="button" onClick={() => toggleCalendarMode('freeze')} aria-pressed={isFreezeMode} title={isFreezeMode ? 'Concluir bloqueio de ofensiva' : todayFreeze ? `Bloqueio ativo até ${formatKey(freezeEndKey(todayFreeze))}` : upcomingFreeze ? `Bloqueio agendado para ${formatKey(upcomingFreeze)}` : 'Bloqueio de ofensiva'} aria-label="Bloqueio de ofensiva"><Icon icon="mdi:snowflake" aria-hidden="true"/></button><button className={`action-button ${isCalendarEditing ? 'is-editing' : ''}`} type="button" onClick={() => toggleCalendarMode('edit')} aria-pressed={isCalendarEditing} title={isCalendarEditing ? 'Concluir edição do calendário' : 'Editar calendário'} aria-label={isCalendarEditing ? 'Concluir edição do calendário' : 'Editar calendário'}><Icon icon={isCalendarEditing ? 'mdi:calendar-edit' : 'mdi:pencil-outline'} aria-hidden="true"/></button></div>
           </aside>
         </section>
       </div>
