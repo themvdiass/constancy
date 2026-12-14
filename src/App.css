@@ -244,9 +244,12 @@
 /* Bottom sheets (freeze dialog and day picker), following the vunno-web sheet:
    26px top radius, transparent layer, stacked full-width actions. They sit flush
    against the sides and bottom of the screen, padding the bottom safe area. */
-.day-sheet-layer { position: fixed; z-index: 6; inset: 0; display: flex; align-items: flex-end; background: transparent; }
+.day-sheet-layer { position: fixed; z-index: 6; inset: 0; overscroll-behavior: contain; display: flex; align-items: flex-end; background: transparent; }
 .freeze-sheet-layer { z-index: 5; }
-.day-sheet { width: 100%; max-height: calc(100% - 24px); overflow-y: auto; padding: 22px max(18px, calc((100% - 420px) / 2)) calc(18px + env(safe-area-inset-bottom, 0px)); border: 1px solid #262a22; border-bottom: 0; border-radius: 26px 26px 0 0; background: #0e100d; box-shadow: 0 -16px 48px rgba(0, 0, 0, .7); text-align: center; animation: day-sheet-rise .28s cubic-bezier(.2, .8, .2, 1); }
+/* The sheet runs 40vh past the bottom edge (offset by the same padding) so its
+   background also fills the home indicator area, where iOS may end the fixed
+   layer early, without moving the content. */
+.day-sheet { width: 100%; max-height: calc(100% - 24px + 40vh); margin-bottom: -40vh; overflow-y: auto; padding: 22px max(18px, calc((100% - 420px) / 2)) calc(18px + env(safe-area-inset-bottom, 0px) + 40vh); border: 1px solid #262a22; border-bottom: 0; border-radius: 26px 26px 0 0; background: #0e100d; box-shadow: 0 -16px 48px rgba(0, 0, 0, .7); text-align: center; animation: day-sheet-rise .28s cubic-bezier(.2, .8, .2, 1); }
 .day-sheet h3 { margin: 0; color: #eceee9; font-size: 15px; font-weight: 700; }
 .day-sheet .day-sheet-description { margin: 6px 6px 16px; color: #777c72; font-size: 12px; line-height: 18px; }
 .freeze-sheet .freeze-field { text-align: left; }
