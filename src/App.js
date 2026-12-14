@@ -63,8 +63,12 @@ function validateFreezeStart(candidate, editing, data, today) {
   if (weekday === 0 || weekday === 6) return 'O bloqueio precisa começar em um dia útil.';
   if (nationalHolidayFor(candidate)) return 'O bloqueio não pode começar em um feriado.';
   const others = (data.streakFreezes || []).filter((start) => start !== editing);
-  const tooClose = others.find((start) => candidate < addMonthsToKey(start, FREEZE_COOLDOWN_MONTHS) && start < addMonthsToKey(candidate, FREEZE_COOLDOWN_MONTHS));
-  if (tooClose) return `Já existe um bloqueio em ${formatKey(tooClose)}. É preciso um intervalo de ${FREEZE_COOLDOWN_MONTHS} meses entre bloqueios.`;
+  // Each freeze locks the 3 months that follow its start; earlier dates stay free
+  // as long as the new freeze's 7 days do not overlap the existing one.
+  const tooClose = others.find((start) => candidate >= start && candidate < addMonthsToKey(start, FREEZE_COOLDOWN_MONTHS));
+  if (tooClose) return `Bloqueado até ${formatKey(addMonthsToKey(tooClose, FREEZE_COOLDOWN_MONTHS))}: só é possível um bloqueio a cada ${FREEZE_COOLDOWN_MONTHS} meses.`;
+  const overlapping = others.find((start) => start > candidate && start <= freezeEndKey(candidate));
+  if (overlapping) return `Encostaria no bloqueio de ${formatKey(overlapping)}.`;
   const pending = others.find((start) => freezeEndKey(start) >= today);
   if (pending && freezeEndKey(candidate) >= today) return `Você já tem um bloqueio ativo ou agendado (${formatKey(pending)}).`;
   return null;
@@ -446,7 +450,7 @@ function App() {
 
         <section className="content-grid">
           <div className="panel calendar-panel">
-            <div className="panel-heading"><div><p className="section-kicker">SEU HISTÓRICO</p><h2>Calendário</h2><p className={`calendar-hint ${isFreezeMode ? 'is-freeze-hint' : ''}`}>{isFreezeMode ? (upcomingFreeze ? `Bloqueio de ${formatKey(upcomingFreeze)} a ${formatKey(freezeEndKey(upcomingFreeze))}. Toque nele para retirar.` : `Toque em um dia útil para bloquear ${FREEZE_LENGTH_DAYS} dias a partir dele.`) : isCalendarEditing ? 'Clique nos dias passados para editar.' : 'Ative “Editar calendário” para alterar dias passados.'}</p></div><div className="month-controls"><button onClick={() => shiftMonth(-1)} aria-label="Mês anterior">‹</button><span>{monthLabel}</span><button onClick={() => shiftMonth(1)} aria-label="Próximo mês">›</button></div></div>
+            <div className="panel-heading"><div><p className="section-kicker">SEU HISTÓRICO</p><h2>Calendário</h2><p className={`calendar-hint ${isFreezeMode ? 'is-freeze-hint' : ''}`}>{isFreezeMode ? `Toque em um dia útil para bloquear ${FREEZE_LENGTH_DAYS} dias, ou em um bloqueio para retirar.` : isCalendarEditing ? 'Clique nos dias passados para editar.' : 'Ative “Editar calendário” para alterar dias passados.'}</p></div><div className="month-controls"><button onClick={() => shiftMonth(-1)} aria-label="Mês anterior">‹</button><span>{monthLabel}</span><button onClick={() => shiftMonth(1)} aria-label="Próximo mês">›</button></div></div>
             <div className="calendar-grid calendar-weekdays">{WEEKDAYS.map((day, index) => <span key={`${day}-${index}`}>{day}</span>)}</div>
             <div className="calendar-grid calendar-days">{Array.from({ length: firstWeekday }, (_, index) => <span className="calendar-empty" key={`empty-${index}`} />)}{Array.from({ length: monthDays }, (_, index) => {
               const day = index + 1;

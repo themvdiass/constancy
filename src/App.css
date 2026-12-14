@@ -253,4 +253,3 @@
 .action-button.is-freeze-mode { border-color: #9fd6e6; background: #9fd6e6; color: #0b1416; }
 .calendar-hint.is-freeze-hint { color: #9fd6e6; }
 .calendar-day.is-freeze-unavailable { opacity: .28; }
-.calendar-day.is-freeze-available:hover { border-color: #4f7480; }
