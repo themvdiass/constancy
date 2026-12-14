@@ -221,3 +221,18 @@
 
 .calendar-day.is-today { border: 2px solid #d2f56b; }
 .calendar-day.is-today::before { display: none; }
+
+/* Streak freeze ("bloqueio de ofensiva") */
+.calendar-day.is-frozen:not(.is-attended) { border: 1px dashed #4f7480; background: #0b1416; color: #9fd6e6; }
+.calendar-day.is-frozen.is-attended { box-shadow: inset 0 0 0 2px #4f7480; }
+.action-button.is-frozen { border-color: #4f7480; color: #9fd6e6; }
+.freeze-field { display: flex; flex-direction: column; gap: 7px; color: #777c72; font-size: 10px; }
+.freeze-field input { padding: 9px 11px; border: 1px solid #30332b; border-radius: 7px; background: #0b0c0a; color: #e1e4dc; font: inherit; font-size: 13px; color-scheme: dark; }
+.freeze-range { margin: 10px 0 0; color: #9fd6e6; font-size: 10px; line-height: 1.5; }
+.freeze-range.is-error { color: #e0a36b; }
+.freeze-list { display: flex; flex-direction: column; gap: 6px; margin: 16px 0 0; padding: 12px 0 0; border-top: 1px solid #1e201c; list-style: none; }
+.freeze-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 8px; border: 1px solid transparent; border-radius: 7px; color: #aeb2aa; font-size: 10px; }
+.freeze-list li.is-editing { border-color: #4f7480; }
+.freeze-list-actions { display: flex; gap: 4px; }
+.freeze-list-actions button { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #a8cf57; cursor: pointer; }
+.freeze-list-actions svg { width: 15px; height: 15px; }
