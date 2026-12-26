@@ -266,4 +266,18 @@
 .conta-form button { height: 46px; border: 0; border-radius: 12px; font: inherit; font-weight: 700; cursor: pointer; }
 .conta-form .conta-mensagem { min-height: 20px; margin: 0; color: #d2f56b; }
 .conta-rodape { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 14px 0 4px; color: #8c9180; font-size: 12px; }
-.conta-rodape button { min-height: 32px; padding: 0 8px; border: 0; background: none; color: #c9ccc4; font: inherit; text-decoration: underline; cursor: pointer; }
+/* Sair: só o ícone (linha), sem borda e sem fundo, no canto esquerdo do topo, na mesma linha do contador de raios. */
+.conta-sair { display: grid; place-items: center; align-self: flex-start; width: 40px; height: 41px; margin-left: -8px; padding: 0; border: 0; background: none; color: #c9ccc4; cursor: pointer; }
+.conta-sair svg { width: 24px; height: 24px; }
+.conta-sair:hover, .conta-sair:focus-visible { color: #eceee9; }
+@media (max-width: 520px) {
+  .conta-sair { transform: translateY(calc(24px + env(safe-area-inset-top, 0px) - max(24px, env(safe-area-inset-top, 0px)))); }
+}
+
+/* Salvando: 3 bolinhas que sobem uma de cada vez, em onda. */
+.conta-salvando { display: inline-flex; align-items: center; gap: 4px; height: 16px; }
+.conta-salvando i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; animation: conta-onda 1s ease-in-out infinite; }
+.conta-salvando i:nth-child(2) { animation-delay: .15s; }
+.conta-salvando i:nth-child(3) { animation-delay: .3s; }
+@keyframes conta-onda { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) { .conta-salvando i { animation: none; } }

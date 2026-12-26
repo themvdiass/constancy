@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from 'react';
+import { Icon } from '@iconify/react';
 import App from './App';
 import { criarConta, entrar, lerSessao, sair } from './banco';
 import useRegistro from './useRegistro';
@@ -67,13 +68,25 @@ function Registro({ userId, onSair }) {
       </main>
     );
   }
-  const status = falhou ? (pendente ? 'Sem conexão · será salvo quando voltar' : 'Sem conexão') : pendente ? 'Salvando…' : 'Salvo no banco';
+  // Enquanto grava: só as 3 bolinhas, sem texto.
+  const status = falhou
+    ? (pendente ? 'Sem conexão · será salvo quando voltar' : 'Sem conexão')
+    : pendente
+      ? <span className="conta-salvando" aria-label="Salvando"><i /><i /><i /></span>
+      : 'Salvo no banco';
   const leave = () => {
     if (pendente && !window.confirm('Há mudanças que ainda não foram salvas no banco. Sair mesmo assim?')) return;
     sair();
     onSair();
   };
-  return <App data={data} setData={setData} rodape={<footer className="conta-rodape"><span role="status">{status}</span><button type="button" onClick={leave}>Sair</button></footer>} />;
+  return (
+    <App
+      data={data}
+      setData={setData}
+      acaoTopo={<button type="button" className="conta-sair" onClick={leave} aria-label="Sair da conta" title="Sair"><Icon icon="mdi:logout" aria-hidden="true" /></button>}
+      rodape={<footer className="conta-rodape"><span role="status">{status}</span></footer>}
+    />
+  );
 }
 
 export default function Conta() {

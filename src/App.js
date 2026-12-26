@@ -145,7 +145,7 @@ function formatCompactDuration(milliseconds) {
   return hours ? `${hours}h${minutes ? ` ${minutes}m` : ''}` : `${minutes}m`;
 }
 
-function App({ data, setData, rodape }) {
+function App({ data, setData, rodape, acaoTopo }) {
   const [month, setMonth] = useState(() => new Date());
   const [isCalendarEditing, setIsCalendarEditing] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -401,6 +401,7 @@ function App({ data, setData, rodape }) {
       </div>
       <div className="page-wrap">
         <section className="welcome-row">
+          {acaoTopo}
           <div className="welcome-tools">
             <div className="welcome-tool-icons">
               <span className="shield-badge" aria-label={`${shieldsAvailable} ${shieldsAvailable === 1 ? 'raio disponível' : 'raios disponíveis'}`} title={`${shieldsAvailable} ${shieldsAvailable === 1 ? 'raio disponível' : 'raios disponíveis'}`}><Icon icon="mdi:lightning-bolt" aria-hidden="true" /><strong>{shieldsAvailable}</strong></span>
