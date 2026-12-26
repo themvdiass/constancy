@@ -255,3 +255,15 @@
 .calendar-day.is-freeze-unavailable { opacity: .28; }
 .action-button.is-shield-mode { border-color: #d2f56b; background: #d2f56b; color: #171b11; }
 .calendar-hint.is-shield-hint { color: #d2f56b; }
+
+.conta-tela { display: grid; place-items: center; min-height: 100vh; min-height: 100dvh; padding: 24px; box-sizing: border-box; }
+.conta-form { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 340px; color: #eceee9; }
+.conta-form h1 { margin: 0; font-size: 28px; }
+.conta-form p { margin: 0 0 12px; color: #a3a89c; font-size: 14px; line-height: 20px; }
+.conta-form label { color: #c9ccc4; font-size: 13px; }
+.conta-form input { box-sizing: border-box; width: 100%; height: 46px; margin-bottom: 8px; padding: 0 14px; border: 1px solid #353a30; border-radius: 12px; background: #11130f; color: #eceee9; font: inherit; font-size: 16px; }
+.conta-form input:focus-visible { outline: 2px solid #d2f56b; outline-offset: 1px; }
+.conta-form button { height: 46px; border: 0; border-radius: 12px; font: inherit; font-weight: 700; cursor: pointer; }
+.conta-form .conta-mensagem { min-height: 20px; margin: 0; color: #d2f56b; }
+.conta-rodape { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 14px 0 4px; color: #8c9180; font-size: 12px; }
+.conta-rodape button { min-height: 32px; padding: 0 8px; border: 0; background: none; color: #c9ccc4; font: inherit; text-decoration: underline; cursor: pointer; }

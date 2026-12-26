@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Icon } from '@iconify/react';
 import './App.css';
 
-const STORAGE_KEY = 'constancy-gym-v1';
 const WEEKDAYS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 const BRAZIL_NATIONAL_HOLIDAYS = {
   '01-01': 'Confraternização Universal',
@@ -131,29 +130,6 @@ function getTrailingWeekdayWorkoutDates(startKey, data) {
   return trailingDates;
 }
 
-function readData() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-    const weeklyTarget = Number.isInteger(saved.weeklyTarget) ? Math.min(5, Math.max(1, saved.weeklyTarget)) : 5;
-    const storedWeeklyTargetHistory = Array.isArray(saved.weeklyTargetHistory) && saved.weeklyTargetHistory.length
-      ? saved.weeklyTargetHistory.filter((setting) => Number.isInteger(setting.target) && typeof setting.effectiveFrom === 'string')
-      : [{ target: weeklyTarget, effectiveFrom: '0000-01-01', lockedUntil: null }];
-    const weeklyTargetHistory = storedWeeklyTargetHistory.length ? storedWeeklyTargetHistory : [{ target: weeklyTarget, effectiveFrom: '0000-01-01', lockedUntil: null }];
-    return {
-      workouts: Array.isArray(saved.workouts) ? saved.workouts : [],
-      shieldUses: Array.isArray(saved.shieldUses) ? saved.shieldUses : [],
-      streakFreezes: Array.isArray(saved.streakFreezes) ? saved.streakFreezes.filter((key) => typeof key === 'string').sort() : [],
-      timerByDay: saved.timerByDay && typeof saved.timerByDay === 'object' ? saved.timerByDay : {},
-      activeTimer: saved.activeTimer && Number.isFinite(saved.activeTimer.startedAt) ? saved.activeTimer : null,
-      pendingTimer: Number.isFinite(saved.pendingTimer) ? Math.max(0, saved.pendingTimer) : 0,
-      weeklyTarget,
-      weeklyTargetHistory,
-    };
-  } catch {
-    return { workouts: [], shieldUses: [], streakFreezes: [], timerByDay: {}, activeTimer: null, pendingTimer: 0, weeklyTarget: 5, weeklyTargetHistory: [{ target: 5, effectiveFrom: '0000-01-01', lockedUntil: null }] };
-  }
-}
-
 function formatDuration(milliseconds) {
   const totalSeconds = Math.floor(Math.max(0, milliseconds) / 1000);
   const hours = Math.floor(totalSeconds / 3600);
@@ -169,8 +145,7 @@ function formatCompactDuration(milliseconds) {
   return hours ? `${hours}h${minutes ? ` ${minutes}m` : ''}` : `${minutes}m`;
 }
 
-function App() {
-  const [data, setData] = useState(readData);
+function App({ data, setData, rodape }) {
   const [month, setMonth] = useState(() => new Date());
   const [isCalendarEditing, setIsCalendarEditing] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -179,10 +154,6 @@ function App() {
   const [isFreezeMode, setIsFreezeMode] = useState(false);
   const [isShieldMode, setIsShieldMode] = useState(false);
   const today = todayKey();
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  }, [data]);
 
   useEffect(() => {
     if (!data.activeTimer) return undefined;
@@ -500,6 +471,7 @@ function App() {
             <div className="action-buttons" aria-label="Ações da ofensiva"><button className={`action-button is-checkin ${attended(today) ? 'is-complete' : ''}`} type="button" onClick={() => toggleWorkout(today)} disabled={attended(today) || shieldUsed(today)} title={attended(today) ? 'Ofensiva marcada hoje' : shieldUsed(today) ? 'Um raio já protege hoje' : 'Marcar ofensiva de hoje'} aria-label={attended(today) ? 'Ofensiva marcada hoje' : 'Marcar ofensiva de hoje'}><Icon icon={attended(today) ? 'mdi:check' : 'mdi:check-circle-outline'} aria-hidden="true"/></button><button className={`action-button ${isShieldMode ? 'is-shield-mode' : ''}`} type="button" onClick={() => toggleCalendarMode('shield')} aria-pressed={isShieldMode} title={isShieldMode ? 'Concluir edição de raios' : `Raios: ${shieldsAvailable} ${shieldsAvailable === 1 ? 'disponível' : 'disponíveis'}`} aria-label="Editar raios"><Icon icon="mdi:lightning-bolt" aria-hidden="true"/></button><button className={`action-button ${isFreezeMode ? 'is-freeze-mode' : todayFreeze ? 'is-frozen' : ''}`} type="button" onClick={() => toggleCalendarMode('freeze')} aria-pressed={isFreezeMode} title={isFreezeMode ? 'Concluir bloqueio de ofensiva' : todayFreeze ? `Bloqueio ativo até ${formatKey(freezeEndKey(todayFreeze))}` : upcomingFreeze ? `Bloqueio agendado para ${formatKey(upcomingFreeze)}` : 'Bloqueio de ofensiva'} aria-label="Bloqueio de ofensiva"><Icon icon="mdi:snowflake" aria-hidden="true"/></button><button className={`action-button ${isCalendarEditing ? 'is-editing' : ''}`} type="button" onClick={() => toggleCalendarMode('edit')} aria-pressed={isCalendarEditing} title={isCalendarEditing ? 'Concluir edição do calendário' : 'Editar calendário'} aria-label={isCalendarEditing ? 'Concluir edição do calendário' : 'Editar calendário'}><Icon icon={isCalendarEditing ? 'mdi:calendar-edit' : 'mdi:pencil-outline'} aria-hidden="true"/></button></div>
           </aside>
         </section>
+        {rodape}
       </div>
     </main>
   );
