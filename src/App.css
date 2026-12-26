@@ -266,12 +266,13 @@
 .conta-form button { height: 46px; border: 0; border-radius: 12px; font: inherit; font-weight: 700; cursor: pointer; }
 .conta-form .conta-mensagem { min-height: 20px; margin: 0; color: #d2f56b; }
 .conta-rodape { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 14px 0 4px; color: #8c9180; font-size: 12px; }
-/* Sair: só o ícone (linha), sem borda e sem fundo, no canto esquerdo do topo, na mesma linha do contador de raios. */
-.conta-sair { display: grid; place-items: center; align-self: flex-start; width: 40px; height: 41px; margin-left: -8px; padding: 0; border: 0; background: none; color: #c9ccc4; cursor: pointer; }
-.conta-sair svg { width: 24px; height: 24px; }
-.conta-sair:hover, .conta-sair:focus-visible { color: #eceee9; }
+/* Conta: chip no canto esquerdo do topo, na mesma linha do contador de raios, com a foto
+   (ou a inicial) redonda à esquerda e o nome. Toque abre a folha para sair. */
+.conta-chip { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; max-width: 46vw; height: 41px; padding: 4px 14px 4px 4px; border: 1px solid #303a22; border-radius: 999px; background: #10140b; color: #eceee9; font: inherit; cursor: pointer; }
+.conta-chip-foto { display: grid; place-items: center; flex: none; width: 31px; height: 31px; border-radius: 50%; background: #262c1c; color: #d2f56b; font-size: 14px; font-weight: 700; object-fit: cover; }
+.conta-chip-nome { overflow: hidden; font-size: 14px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
 @media (max-width: 520px) {
-  .conta-sair { transform: translateY(calc(24px + env(safe-area-inset-top, 0px) - max(24px, env(safe-area-inset-top, 0px)))); }
+  .conta-chip { transform: translateY(calc(24px + env(safe-area-inset-top, 0px) - max(24px, env(safe-area-inset-top, 0px)))); }
 }
 
 /* Salvando: 3 bolinhas que sobem uma de cada vez, em onda. */

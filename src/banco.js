@@ -21,6 +21,9 @@ function guardarSessao(reply) {
     refresh_token: reply.refresh_token,
     expira: Date.now() + (reply.expires_in - 60) * 1000,
     userId: reply.user.id,
+    email: reply.user.email || '',
+    nome: reply.user.user_metadata?.name || reply.user.user_metadata?.full_name || '',
+    foto: reply.user.user_metadata?.avatar_url || '',
   };
   localStorage.setItem(SESSAO_KEY, JSON.stringify(session));
   return session;
@@ -115,4 +118,15 @@ export async function criarRegistro(dados) {
 
 export async function gravarRegistro(userId, versao, dados) {
   return (await tabela('PATCH', `?user_id=eq.${userId}&versao=eq.${versao}&${COLUNAS}`, { dados }))[0] || null;
+}
+
+// Completa e-mail, nome e foto de uma sessão antiga, que só guardava o id.
+export async function completarSessao() {
+  const token = await tokenValido(false);
+  const response = await fetch(`${URL_BASE}/auth/v1/user`, { headers: { apikey: CHAVE_PUBLICA, Authorization: `Bearer ${token}` } });
+  if (!response.ok) return lerSessao();
+  const user = await response.json();
+  const session = { ...lerSessao(), email: user.email || '', nome: user.user_metadata?.name || user.user_metadata?.full_name || '', foto: user.user_metadata?.avatar_url || '' };
+  localStorage.setItem(SESSAO_KEY, JSON.stringify(session));
+  return session;
 }

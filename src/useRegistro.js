@@ -33,6 +33,8 @@ export default function useRegistro(userId, onPrecisaEntrar) {
   const denovo = useRef(false);
   const ativo = useRef(true);
   const [sincronizado, setSincronizado] = useState(false);
+  // Desenha de novo quando a gravação termina: a base fica num ref e o "Salvando" dependia dela.
+  const [, setGravado] = useState(0);
 
   const guardarCopia = useCallback(() => {
     localStorage.setItem(COPIA_KEY, JSON.stringify({ userId, base: base.current, data: atual.current }));
@@ -72,6 +74,7 @@ export default function useRegistro(userId, onPrecisaEntrar) {
           setPronto(true);
           setFalhou(false);
           setSincronizado(true);
+          setGravado((n) => n + 1);
           return;
         }
       }

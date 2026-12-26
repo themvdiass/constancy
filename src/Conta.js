@@ -1,7 +1,6 @@
-import React, { useCallback, useState } from 'react';
-import { Icon } from '@iconify/react';
+import React, { useCallback, useEffect, useState } from 'react';
 import App from './App';
-import { criarConta, entrar, lerSessao, sair } from './banco';
+import { completarSessao, criarConta, entrar, lerSessao, sair } from './banco';
 import useRegistro from './useRegistro';
 
 const MENSAGENS = {
@@ -58,6 +57,12 @@ function Entrada({ onEntrar }) {
 
 function Registro({ userId, onSair }) {
   const { data, setData, pronto, falhou, pendente, sincronizar } = useRegistro(userId, onSair);
+  const [sessao, setSessao] = useState(lerSessao);
+  const [confirmando, setConfirmando] = useState(false);
+  useEffect(() => {
+    if (sessao?.email) return;
+    completarSessao().then(setSessao).catch(() => {});
+  }, [sessao?.email]);
   if (!pronto) {
     return (
       <main className="app-shell conta-tela">
@@ -75,17 +80,40 @@ function Registro({ userId, onSair }) {
       ? <span className="conta-salvando" aria-label="Salvando"><i /><i /><i /></span>
       : 'Salvo no banco';
   const leave = () => {
-    if (pendente && !window.confirm('Há mudanças que ainda não foram salvas no banco. Sair mesmo assim?')) return;
     sair();
     onSair();
   };
+  const nome = sessao?.nome || (sessao?.email ? sessao.email.split('@')[0] : 'Conta');
   return (
-    <App
-      data={data}
-      setData={setData}
-      acaoTopo={<button type="button" className="conta-sair" onClick={leave} aria-label="Sair da conta" title="Sair"><Icon icon="mdi:logout" aria-hidden="true" /></button>}
-      rodape={<footer className="conta-rodape"><span role="status">{status}</span></footer>}
-    />
+    <>
+      <App
+        data={data}
+        setData={setData}
+        acaoTopo={(
+          <button type="button" className="conta-chip" onClick={() => setConfirmando(true)} aria-label={`Conta de ${nome}. Sair`}>
+            {sessao?.foto
+              ? <img className="conta-chip-foto" src={sessao.foto} alt="" />
+              : <span className="conta-chip-foto" aria-hidden="true">{nome.charAt(0).toUpperCase()}</span>}
+            <span className="conta-chip-nome">{nome}</span>
+          </button>
+        )}
+        rodape={<footer className="conta-rodape"><span role="status">{status}</span></footer>}
+      />
+      {confirmando && (
+        <div className="day-sheet-layer" onClick={() => setConfirmando(false)}>
+          <section className="day-sheet conta-sheet" role="dialog" aria-modal="true" aria-labelledby="conta-sair-titulo" aria-describedby="conta-sair-texto" onClick={(event) => event.stopPropagation()}>
+            <h3 id="conta-sair-titulo">Sair da conta?</h3>
+            <p id="conta-sair-texto" className="day-sheet-description">
+              {pendente ? 'Há mudanças que ainda não chegaram ao banco. Se sair agora, elas ficam só neste aparelho.' : 'Seus treinos continuam salvos no banco. Para voltar, é só entrar de novo.'}
+            </p>
+            <div className="day-sheet-actions">
+              <button type="button" className="day-sheet-primary" onClick={leave}>Sair</button>
+              <button type="button" className="day-sheet-secondary" onClick={() => setConfirmando(false)}>Cancelar</button>
+            </div>
+          </section>
+        </div>
+      )}
+    </>
   );
 }
 
