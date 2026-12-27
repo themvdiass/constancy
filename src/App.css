@@ -18,6 +18,7 @@
 .streak-progress { width: min(420px, 100%); margin-top: 22px; }
 .streak-progress-label { display: flex; justify-content: space-between; align-items: center; color: #73776f; font-size: 8px; font-weight: 700; letter-spacing: 1.2px; }
 .streak-progress-label strong { color: #aeb5a2; font-size: 9px; font-weight: 500; letter-spacing: 0; }
+.streak-year { margin-top: 10px; }
 .streak-progress-track { position: relative; height: 3px; margin: 25px 9px 23px; border-radius: 99px; background: #252820; }
 .streak-progress-fill { display: block; height: 100%; border-radius: inherit; background: #d2f56b; box-shadow: 0 0 10px rgba(210, 245, 107, .3); transition: width .35s ease; }
 .streak-progress-marker { position: absolute; top: -3px; display: flex; flex-direction: column; align-items: center; gap: 8px; color: #777c72; font-size: 8px; line-height: 1; transform: translateX(-50%); }

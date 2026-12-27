@@ -204,6 +204,10 @@ function App({ data, setData, rodape, acaoTopo }) {
     return { count, dates };
   }, [data, today]);
   const streak = currentStreak.count;
+  // Dias em que treinou no ano atual (até hoje), contra o total de dias do ano
+  const anoAtual = today.slice(0, 4);
+  const diasNoAno = (Number(anoAtual) % 4 === 0 && (Number(anoAtual) % 100 !== 0 || Number(anoAtual) % 400 === 0)) ? 366 : 365;
+  const treinosNoAno = data.workouts.filter((key) => key.startsWith(`${anoAtual}-`) && key <= today).length;
   const runningElapsed = data.activeTimer ? Math.max(0, clockNow - data.activeTimer.startedAt) : 0;
   const unsavedTimer = (data.pendingTimer || 0) + runningElapsed;
   const todayTimer = (data.timerByDay[today] || 0) + unsavedTimer;
@@ -432,6 +436,7 @@ function App({ data, setData, rodape, acaoTopo }) {
               <span className="streak-progress-fill" style={{ width: `${streakProgress}%` }} />
               {[streakMilestoneBase, ...streakMilestones].map((milestone) => <span className={`streak-progress-marker ${streak >= milestone ? 'is-reached' : ''}`} key={milestone} style={{ left: `${((milestone - streakMilestoneBase) / 15) * 100}%` }}><i />{milestone}</span>)}
             </div>
+            <div className="streak-progress-label streak-year" aria-label={`Treinos em ${anoAtual}: ${treinosNoAno} de ${diasNoAno} dias`}><span>NO ANO</span><strong>{treinosNoAno} / {diasNoAno} dias</strong></div>
           </div>
         </section>
 
